@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'home_shell.dart';
 import 'player_service.dart';
 import 'theme.dart';
+import 'user_data.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await PlayerService.instance.init();
+  await UserData.instance.init();
   runApp(const AuraApp());
 }
 

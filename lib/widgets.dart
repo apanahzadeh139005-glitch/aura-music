@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
+import 'player_page.dart';
 import 'player_service.dart';
 import 'song.dart';
 import 'theme.dart';
@@ -136,139 +137,151 @@ class _MiniCard extends StatelessWidget {
     final player = PlayerService.instance.player;
     final cs = Theme.of(context).colorScheme;
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-      decoration: AuraTheme.card(context, radius: 28),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: Row(
-                      key: ValueKey(song.id),
-                      children: [
-                        SongArt(song: song, size: 48, radius: 16),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                song.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                song.artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: cs.onSurface.withValues(alpha: 0.6),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.skip_previous_rounded),
-                        onPressed: player.seekToPrevious,
-                      ),
-                      StreamBuilder<PlayerState>(
-                        stream: player.playerStateStream,
-                        builder: (context, snap) {
-                          final state = snap.data;
-                          final playing = state?.playing ?? false;
-                          final processing = state?.processingState;
-                          final loading =
-                              processing == ProcessingState.loading ||
-                                  processing == ProcessingState.buffering;
-                          return SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: Stack(
-                              alignment: Alignment.center,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => openPlayer(context),
+      onVerticalDragEnd: (d) {
+        if ((d.primaryVelocity ?? 0) < -300) openPlayer(context);
+      },
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+        decoration: AuraTheme.card(context, radius: 28),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: Row(
+                        key: ValueKey(song.id),
+                        children: [
+                          SongArt(song: song, size: 48, radius: 16),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (loading)
-                                  const SizedBox(
-                                    width: 48,
-                                    height: 48,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
+                                Text(
+                                  song.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
                                   ),
-                                IconButton.filled(
-                                  onPressed: playing ? player.pause : player.play,
-                                  icon: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 200),
-                                    transitionBuilder: (child, anim) =>
-                                        ScaleTransition(
-                                      scale: anim,
-                                      child: child,
-                                    ),
-                                    child: Icon(
-                                      playing
-                                          ? Icons.pause_rounded
-                                          : Icons.play_arrow_rounded,
-                                      key: ValueKey(playing),
-                                    ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  song.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: cs.onSurface.withValues(alpha: 0.6),
                                   ),
                                 ),
                               ],
                             ),
-                          );
-                        },
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.skip_next_rounded),
-                        onPressed: player.seekToNext,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.skip_previous_rounded),
+                          onPressed: player.seekToPrevious,
+                        ),
+                        StreamBuilder<PlayerState>(
+                          stream: player.playerStateStream,
+                          builder: (context, snap) {
+                            final state = snap.data;
+                            final playing = state?.playing ?? false;
+                            final processing = state?.processingState;
+                            final loading =
+                                processing == ProcessingState.loading ||
+                                    processing == ProcessingState.buffering;
+                            return SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  if (loading)
+                                    const SizedBox(
+                                      width: 48,
+                                      height: 48,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  IconButton.filled(
+                                    onPressed:
+                                        playing ? player.pause : player.play,
+                                    icon: AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      transitionBuilder: (child, anim) =>
+                                          ScaleTransition(
+                                        scale: anim,
+                                        child: child,
+                                      ),
+                                      child: Icon(
+                                        playing
+                                            ? Icons.pause_rounded
+                                            : Icons.play_arrow_rounded,
+                                        key: ValueKey(playing),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.skip_next_rounded),
+                          onPressed: player.seekToNext,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          StreamBuilder<Duration>(
-            stream: player.positionStream,
-            builder: (context, snap) {
-              final position = snap.data ?? Duration.zero;
-              final total =
-                  player.duration ?? Duration(milliseconds: song.durationMs);
-              final value = total.inMilliseconds == 0
-                  ? 0.0
-                  : (position.inMilliseconds / total.inMilliseconds)
-                      .clamp(0.0, 1.0);
-              return LinearProgressIndicator(
-                value: value,
-                minHeight: 3,
-                backgroundColor: cs.primary.withValues(alpha: 0.12),
-                color: cs.primary,
-              );
-            },
-          ),
-        ],
+            StreamBuilder<Duration>(
+              stream: player.positionStream,
+              builder: (context, snap) {
+                final position = snap.data ?? Duration.zero;
+                final total =
+                    player.duration ?? Duration(milliseconds: song.durationMs);
+                final value = total.inMilliseconds == 0
+                    ? 0.0
+                    : (position.inMilliseconds / total.inMilliseconds)
+                        .clamp(0.0, 1.0);
+                return Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: LinearProgressIndicator(
+                    value: value,
+                    minHeight: 3,
+                    backgroundColor: cs.primary.withValues(alpha: 0.12),
+                    color: cs.primary,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

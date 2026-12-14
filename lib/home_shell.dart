@@ -195,6 +195,7 @@ class _HomeShellState extends State<HomeShell> {
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: Colors.transparent,
       systemNavigationBarContrastEnforced: false,
+            systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
