@@ -27,15 +27,21 @@ class AuraAudioHandler extends BaseAudioHandler with SeekHandler {
         extras: {'songId': s.id},
       );
 
-  Future<void> loadQueue(List<Song> list, int startIndex) async {
+  Future<void> loadQueue(
+    List<Song> list,
+    int startIndex, {
+    bool shuffle = false,
+  }) async {
     songs = list;
     final items = list.map(_toItem).toList();
     queue.add(items);
     mediaItem.add(items[startIndex]);
+    await player.setShuffleModeEnabled(shuffle);
     await player.setAudioSources(
       items.map((i) => AudioSource.uri(Uri.parse(i.id))).toList(),
       initialIndex: startIndex,
     );
+    if (shuffle) await player.shuffle();
     player.play();
   }
 
@@ -117,6 +123,10 @@ class PlayerService {
   AudioPlayer get player => handler.player;
   List<Song> get queue => handler.songs;
 
-  Future<void> playQueue(List<Song> songs, int startIndex) =>
-      handler.loadQueue(songs, startIndex);
+  Future<void> playQueue(
+    List<Song> songs,
+    int startIndex, {
+    bool shuffle = false,
+  }) =>
+      handler.loadQueue(songs, startIndex, shuffle: shuffle);
 }
