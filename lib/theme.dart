@@ -16,6 +16,7 @@ class AuraTheme {
 
     return ThemeData(
       useMaterial3: true,
+            fontFamily: 'Vazirmatn',
       colorScheme: scheme,
       scaffoldBackgroundColor:
           dark ? const Color(0xFF0B0C0F) : const Color(0xFFD9DEE7),
