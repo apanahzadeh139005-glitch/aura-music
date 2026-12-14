@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'effects.dart';
 import 'library.dart';
+import 'library_pages.dart';
 import 'songs_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -195,7 +196,8 @@ class _HomeShellState extends State<HomeShell> {
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: Colors.transparent,
       systemNavigationBarContrastEnforced: false,
-            systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarIconBrightness:
+          dark ? Brightness.light : Brightness.dark,
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -233,24 +235,9 @@ class _HomeShellState extends State<HomeShell> {
                             subtitle:
                                 'اینجا می‌تونی لیست پخش دلخواهت رو بسازی. این بخش مرحله بعد اضافه می‌شه.',
                           ),
-                          ComingSoonPage(
-                            icon: Icons.emoji_events_rounded,
-                            title: 'بیشترین پخش',
-                            subtitle:
-                                'رتبه‌بندی آهنگ‌ها با تعداد پخش، با رتبه‌های طلایی، نقره‌ای و برنزی.',
-                          ),
-                          ComingSoonPage(
-                            icon: Icons.history_rounded,
-                            title: 'موزیک‌های اخیر',
-                            subtitle:
-                                'آهنگ‌هایی که آخرین بار گوش دادی اینجا میان.',
-                          ),
-                          ComingSoonPage(
-                            icon: Icons.favorite_rounded,
-                            title: 'لایک‌شده‌ها',
-                            subtitle:
-                                'آهنگ‌هایی که لایک می‌کنی اینجا جمع می‌شن.',
-                          ),
+                          MostPlayedPage(),
+                          RecentsPage(),
+                          LikedPage(),
                         ],
                       ),
                     ),

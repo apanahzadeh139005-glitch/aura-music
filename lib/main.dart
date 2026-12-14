@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'home_shell.dart';
+import 'play_tracker.dart';
 import 'player_service.dart';
 import 'theme.dart';
 import 'user_data.dart';
@@ -10,6 +11,7 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await PlayerService.instance.init();
   await UserData.instance.init();
+  PlayTracker.instance.start();
   runApp(const AuraApp());
 }
 
