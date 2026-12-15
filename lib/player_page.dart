@@ -8,12 +8,13 @@ import 'color_tools.dart';
 import 'effects.dart';
 import 'hex.dart';
 import 'player_service.dart';
+import 'playlist_pages.dart';
+import 'settings.dart';
 import 'sleep_timer.dart';
 import 'song.dart';
 import 'theme.dart';
 import 'user_data.dart';
 import 'widgets.dart';
-import 'playlist_pages.dart';
 
 String _fmtSpeed(double s) =>
     (s * 100).round() % 10 == 0 ? s.toStringAsFixed(1) : s.toStringAsFixed(2);
@@ -21,7 +22,13 @@ String _fmtSpeed(double s) =>
 String _fmtTime(Duration d) {
   final m = d.inMinutes;
   final s = d.inSeconds % 60;
-  return '$m:${s.toString().padLeft(2, '0')}';
+  return '${nf(m)}:${nf(s ~/ 10)}${nf(s % 10)}';
+}
+
+String _timerLabel(SleepTimer t) {
+  if (t.endOfSong) return tr('پایان آهنگ', 'End of song');
+  final r = t.remaining;
+  return r == null ? '' : _fmtTime(r);
 }
 
 Future<void> openPlayer(BuildContext context) {
@@ -140,23 +147,13 @@ class _PlayerPageState extends State<PlayerPage>
     setState(() => _dominant = c ?? AuraTheme.accent);
   }
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   void _openSpeedSheet() {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => _SheetFrame(
-        title: 'سرعت پخش',
+        title: tr('سرعت پخش', 'Playback speed'),
         child: _SpeedContent(player: service.player),
       ),
     );
@@ -167,8 +164,10 @@ class _PlayerPageState extends State<PlayerPage>
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (context) =>
-          const _SheetFrame(title: 'تایمر خواب', child: _TimerContent()),
+      builder: (context) => _SheetFrame(
+        title: tr('تایمر خواب', 'Sleep timer'),
+        child: const _TimerContent(),
+      ),
     );
   }
 
@@ -268,11 +267,11 @@ class _PlayerPageState extends State<PlayerPage>
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+        padding: const EdgeInsets.fromLTRB(6, 6, 8, 0),
         child: Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 34),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
             const Spacer(),
@@ -282,7 +281,7 @@ class _PlayerPageState extends State<PlayerPage>
                 final t = SleepTimer.instance;
                 return _TopChip(
                   icon: Icons.bedtime_rounded,
-                  label: t.active ? t.label : null,
+                  label: t.active ? _timerLabel(t) : null,
                   active: t.active,
                   onTap: _openTimerSheet,
                 );
@@ -301,7 +300,7 @@ class _PlayerPageState extends State<PlayerPage>
                 );
               },
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
           ],
         ),
       ),
@@ -311,7 +310,7 @@ class _PlayerPageState extends State<PlayerPage>
   Widget _cover(Song song) {
     return LayoutBuilder(
       builder: (context, c) {
-        final size = math.min(c.maxWidth * 0.72, c.maxHeight * 0.80);
+        final size = math.min(c.maxWidth * 0.68, c.maxHeight * 0.78);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onHorizontalDragEnd: (d) {
@@ -402,7 +401,7 @@ class _PlayerPageState extends State<PlayerPage>
 
   Widget _titleBlock(Song song, ColorScheme cs) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 8, 28, 4),
+      padding: const EdgeInsets.fromLTRB(28, 6, 28, 2),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
         transitionBuilder: (child, anim) => FadeTransition(
@@ -423,17 +422,17 @@ class _PlayerPageState extends State<PlayerPage>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               song.artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                color: cs.onSurface.withValues(alpha: 0.65),
+                fontSize: 13,
+                color: cs.onSurface.withValues(alpha: 0.62),
               ),
             ),
           ],
@@ -446,13 +445,13 @@ class _PlayerPageState extends State<PlayerPage>
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+        padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _IconAction(
               icon: Icons.playlist_add_rounded,
-               onTap: () => showAddToPlaylistSheet(context, song),
+              onTap: () => showAddToPlaylistSheet(context, song),
             ),
             LikeButton(songId: song.id),
             _IconAction(
@@ -470,14 +469,14 @@ class _PlayerPageState extends State<PlayerPage>
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 4, 24, 14),
+        padding: const EdgeInsets.fromLTRB(22, 2, 22, 12),
         child: Column(
           children: [
             SeekBar(
               player: player,
               fallback: Duration(milliseconds: song.durationMs),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -487,6 +486,7 @@ class _PlayerPageState extends State<PlayerPage>
                     final on = s.data ?? false;
                     return _IconAction(
                       icon: Icons.shuffle_rounded,
+                      size: 24,
                       active: on,
                       onTap: () async {
                         await player.setShuffleModeEnabled(!on);
@@ -497,13 +497,13 @@ class _PlayerPageState extends State<PlayerPage>
                 ),
                 _IconAction(
                   icon: Icons.skip_previous_rounded,
-                  size: 38,
+                  size: 34,
                   onTap: player.seekToPrevious,
                 ),
                 _playButton(),
                 _IconAction(
                   icon: Icons.skip_next_rounded,
-                  size: 38,
+                  size: 34,
                   onTap: player.seekToNext,
                 ),
                 StreamBuilder<LoopMode>(
@@ -514,6 +514,7 @@ class _PlayerPageState extends State<PlayerPage>
                       icon: mode == LoopMode.one
                           ? Icons.repeat_one_rounded
                           : Icons.repeat_rounded,
+                      size: 24,
                       active: mode != LoopMode.off,
                       onTap: () {
                         final next = mode == LoopMode.off
@@ -540,8 +541,8 @@ class _PlayerPageState extends State<PlayerPage>
       scale: 0.92,
       onTap: () => player.playing ? player.pause() : player.play(),
       child: Container(
-        width: 72,
-        height: 72,
+        width: 64,
+        height: 64,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: const LinearGradient(
@@ -551,9 +552,9 @@ class _PlayerPageState extends State<PlayerPage>
           ),
           boxShadow: [
             BoxShadow(
-              color: AuraTheme.accent.withValues(alpha: 0.45),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
+              color: AuraTheme.accent2.withValues(alpha: 0.45),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -561,7 +562,7 @@ class _PlayerPageState extends State<PlayerPage>
           child: AnimatedIcon(
             icon: AnimatedIcons.play_pause,
             progress: _playPause,
-            size: 36,
+            size: 32,
             color: Colors.white,
           ),
         ),
@@ -612,8 +613,8 @@ class _BigArtState extends State<_BigArt> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AuraTheme.accent.withValues(alpha: 0.55),
-                AuraTheme.accent2.withValues(alpha: 0.35),
+                AuraTheme.accent.withValues(alpha: 0.75),
+                AuraTheme.accent2.withValues(alpha: 0.55),
               ],
             ),
           ),
@@ -649,23 +650,23 @@ class _TopChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: active
               ? cs.primary.withValues(alpha: 0.18)
               : cs.onSurface.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 20, color: color),
+            Icon(icon, size: 18, color: color),
             if (label != null) ...[
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               Text(
                 label!,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: color,
                 ),
@@ -688,7 +689,7 @@ class _IconAction extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.active = false,
-    this.size = 28,
+    this.size = 26,
   });
 
   @override
@@ -698,8 +699,8 @@ class _IconAction extends StatelessWidget {
       onTap: onTap,
       scale: 0.85,
       child: SizedBox(
-        width: 48,
-        height: 52,
+        width: 44,
+        height: 48,
         child: Center(
           child: Icon(
             icon,
@@ -730,7 +731,7 @@ class _SeekBarState extends State<SeekBar> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final small = TextStyle(
-      fontSize: 12,
+      fontSize: 11.5,
       color: cs.onSurface.withValues(alpha: 0.6),
     );
 
@@ -749,10 +750,10 @@ class _SeekBarState extends State<SeekBar> {
           children: [
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                trackHeight: 4,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                trackHeight: 3.5,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                 overlayShape:
-                    const RoundSliderOverlayShape(overlayRadius: 18),
+                    const RoundSliderOverlayShape(overlayRadius: 16),
                 activeTrackColor: cs.primary,
                 inactiveTrackColor: cs.onSurface.withValues(alpha: 0.15),
                 thumbColor: cs.primary,
@@ -869,8 +870,8 @@ class _LikeButtonState extends State<LikeButton>
             if (!liked) _spawn();
           },
           child: SizedBox(
-            width: 52,
-            height: 52,
+            width: 48,
+            height: 48,
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.center,
@@ -896,7 +897,7 @@ class _LikeButtonState extends State<LikeButton>
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
                     key: ValueKey(liked),
-                    size: 30,
+                    size: 27,
                     color: liked ? _pink : cs.onSurface.withValues(alpha: 0.8),
                   ),
                 ),
@@ -921,8 +922,8 @@ class _SheetFrame extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      decoration: AuraTheme.card(context, radius: 30),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+      decoration: AuraTheme.card(context, radius: 26),
       child: SafeArea(
         top: false,
         child: Column(
@@ -931,7 +932,7 @@ class _SheetFrame extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 42,
+                width: 38,
                 height: 4,
                 decoration: BoxDecoration(
                   color: cs.onSurface.withValues(alpha: 0.2),
@@ -939,12 +940,12 @@ class _SheetFrame extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
               title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             child,
           ],
         ),
@@ -974,14 +975,15 @@ class _ChoiceChipX extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: selected ? color : color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
           label,
           style: TextStyle(
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: selected ? Colors.white : color,
           ),
@@ -1002,8 +1004,8 @@ class _SpeedContent extends StatelessWidget {
       builder: (context, s) {
         final cur = s.data ?? 1.0;
         return Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final v in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
               _ChoiceChipX(
@@ -1033,22 +1035,23 @@ class _TimerContent extends StatelessWidget {
           children: [
             if (t.active)
               Padding(
-                padding: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'تایمر فعال: ${t.label}',
+                  '${tr('تایمر فعال', 'Timer on')}: ${_timerLabel(t)}',
                   style: TextStyle(
+                    fontSize: 13,
                     color: cs.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final m in const [10, 15, 30, 45, 60])
                   _ChoiceChipX(
-                    label: '$m دقیقه',
+                    label: '${nf(m)} ${tr('دقیقه', 'min')}',
                     selected: false,
                     onTap: () {
                       t.start(Duration(minutes: m));
@@ -1056,7 +1059,7 @@ class _TimerContent extends StatelessWidget {
                     },
                   ),
                 _ChoiceChipX(
-                  label: 'پایان آهنگ',
+                  label: tr('پایان آهنگ', 'End of song'),
                   selected: t.endOfSong,
                   onTap: () {
                     t.startEndOfSong();
@@ -1065,7 +1068,7 @@ class _TimerContent extends StatelessWidget {
                 ),
                 if (t.active)
                   _ChoiceChipX(
-                    label: 'لغو تایمر',
+                    label: tr('لغو تایمر', 'Cancel timer'),
                     selected: false,
                     danger: true,
                     onTap: () {
@@ -1097,7 +1100,7 @@ class _QueueSheetState extends State<_QueueSheet> {
     super.initState();
     final cur = PlayerService.instance.player.currentIndex ?? 0;
     _scroll = ScrollController(
-      initialScrollOffset: math.max(0, cur - 2) * 66.0,
+      initialScrollOffset: math.max(0, cur - 2) * 60.0,
     );
   }
 
@@ -1113,10 +1116,11 @@ class _QueueSheetState extends State<_QueueSheet> {
     final player = service.player;
     final queue = service.queue;
     final cs = Theme.of(context).colorScheme;
-    final height = MediaQuery.of(context).size.height * 0.62;
+    final height = MediaQuery.of(context).size.height * 0.6;
 
     return _SheetFrame(
-      title: 'صف پخش (${queue.length})',
+      title:
+          '${tr('صف پخش', 'Queue')} (${nf(queue.length)})',
       child: SizedBox(
         height: height,
         child: StreamBuilder<int?>(
@@ -1125,13 +1129,13 @@ class _QueueSheetState extends State<_QueueSheet> {
             final current = snap.data;
             return ListView.builder(
               controller: _scroll,
-              itemExtent: 66,
+              itemExtent: 60,
               itemCount: queue.length,
               itemBuilder: (context, i) {
                 final song = queue[i];
                 final isCurrent = i == current;
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Pressable(
                     onTap: () {
                       service.handler.skipToQueueItem(i);
@@ -1140,16 +1144,16 @@ class _QueueSheetState extends State<_QueueSheet> {
                     },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
                         color: isCurrent
                             ? cs.primary.withValues(alpha: 0.14)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
-                          SongArt(song: song, size: 42, radius: 14),
+                          SongArt(song: song, size: 38, radius: 11),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -1161,8 +1165,8 @@ class _QueueSheetState extends State<_QueueSheet> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
                                     color:
                                         isCurrent ? cs.primary : cs.onSurface,
                                   ),
@@ -1174,7 +1178,7 @@ class _QueueSheetState extends State<_QueueSheet> {
                                   style: TextStyle(
                                     fontSize: 11,
                                     color:
-                                        cs.onSurface.withValues(alpha: 0.6),
+                                        cs.onSurface.withValues(alpha: 0.55),
                                   ),
                                 ),
                               ],
@@ -1186,7 +1190,7 @@ class _QueueSheetState extends State<_QueueSheet> {
                               builder: (context, s) => EqBars(
                                 playing: s.data ?? false,
                                 color: cs.primary,
-                                size: 18,
+                                size: 16,
                               ),
                             ),
                         ],

@@ -4,6 +4,7 @@ import 'effects.dart';
 import 'library.dart';
 import 'library_pages.dart';
 import 'playlist_store.dart';
+import 'settings.dart';
 import 'song.dart';
 import 'songs_page.dart';
 import 'theme.dart';
@@ -12,6 +13,12 @@ import 'widgets.dart';
 List<Song> _songsOf(Playlist p) {
   final byId = {for (final s in Library.instance.songs) s.id: s};
   return p.songIds.map((id) => byId[id]).whereType<Song>().toList();
+}
+
+Playlist _createList(String name) {
+  return PlaylistStore.instance.create(
+    name.trim().isEmpty ? tr('لیست پخش جدید', 'New playlist') : name,
+  );
 }
 
 SystemUiOverlayStyle _overlay(bool dark) {
@@ -43,7 +50,7 @@ Future<void> openPlaylist(BuildContext context, String id) {
           opacity: curved,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(-0.12, 0),
+              begin: const Offset(0, 0.06),
               end: Offset.zero,
             ).animate(curved),
             child: child,
@@ -89,7 +96,7 @@ class MosaicCover extends StatelessWidget {
     super.key,
     required this.songs,
     required this.size,
-    this.radius = 18,
+    this.radius = 16,
   });
 
   @override
@@ -106,8 +113,8 @@ class MosaicCover extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              cs.primary.withValues(alpha: 0.35),
-              AuraTheme.accent2.withValues(alpha: 0.2),
+              AuraTheme.accent.withValues(alpha: 0.45),
+              AuraTheme.accent2.withValues(alpha: 0.25),
             ],
           ),
         ),
@@ -169,12 +176,12 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   Future<void> _create() async {
     final name = await askName(
       context,
-      title: 'لیست پخش جدید',
-      hint: 'اسم لیست پخش',
-      confirmLabel: 'ساختن',
+      title: tr('لیست پخش جدید', 'New playlist'),
+      hint: tr('اسم لیست پخش', 'Playlist name'),
+      confirmLabel: tr('ساختن', 'Create'),
     );
     if (name == null || !mounted) return;
-    final p = PlaylistStore.instance.create(name);
+    final p = _createList(name);
     openPlaylist(context, p.id);
   }
 
@@ -182,28 +189,22 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     return Pressable(
       onTap: _create,
       child: Container(
-        height: 54,
+        height: 46,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [AuraTheme.accent, AuraTheme.accent2],
           ),
-          borderRadius: BorderRadius.circular(27),
-          boxShadow: [
-            BoxShadow(
-              color: AuraTheme.accent.withValues(alpha: 0.35),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(23),
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_rounded, color: Colors.white),
-            SizedBox(width: 8),
+            const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+            const SizedBox(width: 6),
             Text(
-              'ساخت لیست پخش جدید',
-              style: TextStyle(
+              tr('ساخت لیست پخش جدید', 'New playlist'),
+              style: const TextStyle(
+                fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
@@ -222,38 +223,41 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 104,
-              height: 104,
+              width: 84,
+              height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    cs.primary.withValues(alpha: 0.30),
-                    AuraTheme.accent2.withValues(alpha: 0.14),
+                    AuraTheme.accent.withValues(alpha: 0.40),
+                    AuraTheme.accent2.withValues(alpha: 0.16),
                   ],
                 ),
               ),
-              child: Icon(Icons.queue_music_rounded, size: 48, color: cs.primary),
+              child: Icon(Icons.queue_music_rounded, size: 38, color: cs.primary),
             ),
-            const SizedBox(height: 22),
-            const Text(
-              'هنوز لیست پخشی نداری',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 18),
             Text(
-              'اولین لیست پخشت رو بساز و آهنگ‌های مورد علاقه‌ات رو توش جمع کن.',
+              tr('هنوز لیست پخشی نداری', 'No playlists yet'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tr(
+                'اولین لیست پخشت رو بساز و آهنگ‌های مورد علاقه‌ات رو توش جمع کن.',
+                'Create your first playlist and collect your favorite songs in it.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 height: 1.6,
                 color: cs.onSurface.withValues(alpha: 0.6),
               ),
             ),
-            const SizedBox(height: 22),
-            SizedBox(width: 240, child: _createButton()),
+            const SizedBox(height: 18),
+            SizedBox(width: 220, child: _createButton()),
           ],
         ),
       ),
@@ -269,14 +273,14 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         final lists = PlaylistStore.instance.playlists;
         if (lists.isEmpty) return _empty(cs);
         return ListView.builder(
-          padding: const EdgeInsets.only(top: 6, bottom: 8),
+          padding: const EdgeInsets.only(top: 4, bottom: 6),
           itemCount: lists.length + 1,
           itemBuilder: (context, i) {
             if (i == 0) {
               return Entrance(
                 index: 0,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
                   child: _createButton(),
                 ),
               );
@@ -304,15 +308,16 @@ class _PlaylistCard extends StatelessWidget {
     final songs = _songsOf(playlist);
 
     return Pressable(
+      scale: 0.98,
       onTap: () => openPlaylist(context, playlist.id),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-        padding: const EdgeInsets.all(10),
-        decoration: AuraTheme.card(context),
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        padding: const EdgeInsets.fromLTRB(8, 8, 2, 8),
+        decoration: AuraTheme.tile(context),
         child: Row(
           children: [
-            MosaicCover(songs: songs, size: 64, radius: 18),
-            const SizedBox(width: 14),
+            MosaicCover(songs: songs, size: 52, radius: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,22 +328,23 @@ class _PlaylistCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
-                    '${faNum(songs.length)} آهنگ',
+                    '${nf(songs.length)} ${tr('آهنگ', 'songs')}',
                     style: TextStyle(
-                      fontSize: 12,
-                      color: cs.onSurface.withValues(alpha: 0.6),
+                      fontSize: 11.5,
+                      color: cs.onSurface.withValues(alpha: 0.55),
                     ),
                   ),
                 ],
               ),
             ),
             IconButton(
+              iconSize: 20,
               icon: const Icon(Icons.more_vert_rounded),
               onPressed: () => showPlaylistMenu(context, playlist),
             ),
@@ -364,12 +370,12 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
 
   Widget _dismissBg(AlignmentGeometry alignment) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
       alignment: alignment,
       decoration: BoxDecoration(
         color: const Color(0xFFE5484D),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
     );
@@ -378,7 +384,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   Widget _header(Playlist p, List<Song> songs, ColorScheme cs) {
     return Column(
       children: [
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: 0.85, end: 1),
           duration: const Duration(milliseconds: 600),
@@ -386,19 +392,19 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           builder: (context, v, child) => Transform.scale(scale: v, child: child),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(34),
+              borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: cs.primary.withValues(alpha: 0.30),
-                  blurRadius: 30,
-                  offset: const Offset(0, 12),
+                  color: AuraTheme.accent2.withValues(alpha: 0.30),
+                  blurRadius: 26,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
-            child: MosaicCover(songs: songs, size: 160, radius: 34),
+            child: MosaicCover(songs: songs, size: 132, radius: 28),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Text(
@@ -406,34 +412,34 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
-          '${faNum(songs.length)} آهنگ',
+          '${nf(songs.length)} ${tr('آهنگ', 'songs')}',
           style: TextStyle(
-            fontSize: 13,
-            color: cs.onSurface.withValues(alpha: 0.6),
+            fontSize: 12,
+            color: cs.onSurface.withValues(alpha: 0.55),
           ),
         ),
-        const SizedBox(height: 14),
-        if (songs.isNotEmpty) PlayActionsRow(songs: songs),
+        const SizedBox(height: 12),
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
           child: Pressable(
             onTap: () => openAddSongs(context, p.id),
             child: Container(
-              height: 50,
-              decoration: AuraTheme.card(context, radius: 25),
+              height: 42,
+              decoration: AuraTheme.tile(context, radius: 21),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add_rounded, color: cs.primary),
-                  const SizedBox(width: 8),
+                  Icon(Icons.add_rounded, size: 20, color: cs.primary),
+                  const SizedBox(width: 6),
                   Text(
-                    'افزودن آهنگ',
+                    tr('افزودن آهنگ', 'Add songs'),
                     style: TextStyle(
+                      fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: cs.primary,
                     ),
@@ -445,12 +451,15 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         ),
         if (songs.isEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(32, 18, 32, 8),
+            padding: const EdgeInsets.fromLTRB(32, 16, 32, 8),
             child: Text(
-              'این لیست هنوز آهنگی نداره. با دکمه بالا آهنگ اضافه کن.',
+              tr(
+                'این لیست هنوز آهنگی نداره. با دکمه بالا آهنگ اضافه کن.',
+                'This playlist is empty. Use the button above to add songs.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 color: cs.onSurface.withValues(alpha: 0.6),
               ),
             ),
@@ -489,7 +498,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                 return Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
                       child: Row(
                         children: [
                           IconButton(
@@ -506,7 +515,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                     ),
                     Expanded(
                       child: ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: 6),
                         itemCount: songs.length + 1,
                         itemBuilder: (context, i) {
                           if (i == 0) return _header(playlist, songs, cs);
@@ -526,10 +535,11 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                               messenger.hideCurrentSnackBar();
                               messenger.showSnackBar(
                                 SnackBar(
-                                  content: const Text('از لیست پخش حذف شد'),
+                                  content: Text(tr('از لیست پخش حذف شد',
+                                      'Removed from playlist')),
                                   behavior: SnackBarBehavior.floating,
                                   action: SnackBarAction(
-                                    label: 'بازگردانی',
+                                    label: tr('بازگردانی', 'Undo'),
                                     onPressed: () => PlaylistStore.instance
                                         .insertSong(playlist, at, song.id),
                                   ),
@@ -586,7 +596,6 @@ class _AddSongsPageState extends State<AddSongsPage> {
   @override
   Widget build(BuildContext context) {
     final dark = AuraTheme.isDark(context);
-    final cs = Theme.of(context).colorScheme;
     final playlist = PlaylistStore.instance.byId(widget.playlistId);
     if (playlist == null) return const Scaffold(body: SizedBox.shrink());
 
@@ -610,18 +619,18 @@ class _AddSongsPageState extends State<AddSongsPage> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(4, 4, 16, 0),
                   child: Row(
                     children: [
                       IconButton(
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'افزودن آهنگ',
-                        style: TextStyle(
-                          fontSize: 18,
+                      const SizedBox(width: 2),
+                      Text(
+                        tr('افزودن آهنگ', 'Add songs'),
+                        style: const TextStyle(
+                          fontSize: 17,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -629,24 +638,26 @@ class _AddSongsPageState extends State<AddSongsPage> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: AuraTheme.card(context, radius: 22),
+                    decoration: AuraTheme.tile(context, radius: 18),
                     child: TextField(
                       controller: _search,
                       onChanged: (v) => setState(() => _query = v),
-                      decoration: const InputDecoration(
+                      style: const TextStyle(fontSize: 13.5),
+                      decoration: InputDecoration(
                         border: InputBorder.none,
-                        hintText: 'جستجوی آهنگ یا هنرمند',
-                        icon: Icon(Icons.search_rounded),
+                        hintText: tr('جستجوی آهنگ یا هنرمند',
+                            'Search songs or artists'),
+                        icon: const Icon(Icons.search_rounded, size: 20),
                       ),
                     ),
                   ),
                 ),
                 Expanded(
                   child: ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: 6),
                     itemCount: songs.length,
                     itemBuilder: (context, i) {
                       final song = songs[i];
@@ -662,33 +673,30 @@ class _AddSongsPageState extends State<AddSongsPage> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 250),
                     opacity: _selected.isEmpty ? 0.45 : 1,
                     child: Pressable(
                       onTap: _selected.isEmpty ? null : () => _confirm(playlist),
                       child: Container(
-                        height: 54,
+                        height: 46,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                             colors: [AuraTheme.accent, AuraTheme.accent2],
                           ),
-                          borderRadius: BorderRadius.circular(27),
-                          boxShadow: [
-                            BoxShadow(
-                              color: cs.primary.withValues(alpha: 0.3),
-                              blurRadius: 14,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(23),
                         ),
                         child: Text(
                           _selected.isEmpty
-                              ? 'آهنگی انتخاب نشده'
-                              : 'افزودن ${faNum(_selected.length)} آهنگ',
+                              ? tr('آهنگی انتخاب نشده', 'No songs selected')
+                              : tr(
+                                  'افزودن ${nf(_selected.length)} آهنگ',
+                                  'Add ${_selected.length} songs',
+                                ),
                           style: const TextStyle(
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
@@ -724,16 +732,17 @@ class _PickTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Pressable(
+      scale: 0.98,
       onTap: inList ? null : onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        padding: const EdgeInsets.all(8),
-        decoration: AuraTheme.card(context, radius: 20, highlighted: selected),
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: AuraTheme.tile(context, highlighted: selected),
         child: Row(
           children: [
-            SongArt(song: song, size: 46, radius: 15),
-            const SizedBox(width: 12),
+            SongArt(song: song, size: 40, radius: 11),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -743,18 +752,18 @@ class _PickTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     song.artist,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      color: cs.onSurface.withValues(alpha: 0.6),
+                      color: cs.onSurface.withValues(alpha: 0.55),
                     ),
                   ),
                 ],
@@ -763,7 +772,7 @@ class _PickTile extends StatelessWidget {
             const SizedBox(width: 8),
             if (inList)
               Text(
-                'در لیست',
+                tr('در لیست', 'In playlist'),
                 style: TextStyle(
                   fontSize: 11,
                   color: cs.primary.withValues(alpha: 0.8),
@@ -772,8 +781,8 @@ class _PickTile extends StatelessWidget {
             else
               AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                width: 26,
-                height: 26,
+                width: 24,
+                height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected ? cs.primary : Colors.transparent,
@@ -781,11 +790,11 @@ class _PickTile extends StatelessWidget {
                     color: selected
                         ? cs.primary
                         : cs.onSurface.withValues(alpha: 0.3),
-                    width: 2,
+                    width: 1.8,
                   ),
                 ),
                 child: selected
-                    ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                    ? Icon(Icons.check_rounded, size: 15, color: cs.onPrimary)
                     : null,
               ),
             const SizedBox(width: 4),
@@ -805,7 +814,7 @@ void showAddToPlaylistSheet(BuildContext context, Song song) {
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (context) => _SheetShell(
-      title: 'افزودن به لیست پخش',
+      title: tr('افزودن به لیست پخش', 'Add to playlist'),
       child: _AddToPlaylistContent(song: song),
     ),
   );
@@ -834,33 +843,33 @@ class _AddToPlaylistContent extends StatelessWidget {
                 onTap: () async {
                   final name = await askName(
                     context,
-                    title: 'لیست پخش جدید',
-                    hint: 'اسم لیست پخش',
-                    confirmLabel: 'ساختن',
+                    title: tr('لیست پخش جدید', 'New playlist'),
+                    hint: tr('اسم لیست پخش', 'Playlist name'),
+                    confirmLabel: tr('ساختن', 'Create'),
                   );
                   if (name == null) return;
-                  final p = PlaylistStore.instance.create(name);
+                  final p = _createList(name);
                   PlaylistStore.instance.toggleSong(p, song.id);
                 },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Row(
                     children: [
                       Container(
-                        width: 48,
-                        height: 48,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
                           color: cs.primary.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(13),
                         ),
                         child: Icon(Icons.add_rounded, color: cs.primary),
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'ساخت لیست جدید',
+                        tr('ساخت لیست جدید', 'New playlist'),
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                          fontSize: 14,
                           color: cs.primary,
                         ),
                       ),
@@ -873,7 +882,10 @@ class _AddToPlaylistContent extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
-                    'هنوز لیست پخشی نداری. یکی بساز تا آهنگ رو توش بذاری.',
+                    tr(
+                      'هنوز لیست پخشی نداری. یکی بساز تا آهنگ رو توش بذاری.',
+                      'No playlists yet. Create one to add this song.',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       color: cs.onSurface.withValues(alpha: 0.6),
@@ -902,10 +914,10 @@ class _SheetPlaylistRow extends StatelessWidget {
     return Pressable(
       onTap: () => PlaylistStore.instance.toggleSong(playlist, song.id),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           children: [
-            MosaicCover(songs: songs, size: 48, radius: 15),
+            MosaicCover(songs: songs, size: 44, radius: 13),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -917,14 +929,14 @@ class _SheetPlaylistRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                      fontSize: 14,
                     ),
                   ),
                   Text(
-                    '${faNum(playlist.songIds.length)} آهنگ',
+                    '${nf(playlist.songIds.length)} ${tr('آهنگ', 'songs')}',
                     style: TextStyle(
                       fontSize: 11,
-                      color: cs.onSurface.withValues(alpha: 0.6),
+                      color: cs.onSurface.withValues(alpha: 0.55),
                     ),
                   ),
                 ],
@@ -939,7 +951,7 @@ class _SheetPlaylistRow extends StatelessWidget {
                     ? Icons.check_circle_rounded
                     : Icons.add_circle_outline_rounded,
                 key: ValueKey(inList),
-                size: 28,
+                size: 26,
                 color: inList ? cs.primary : cs.onSurface.withValues(alpha: 0.5),
               ),
             ),
@@ -963,31 +975,33 @@ void showPlaylistMenu(BuildContext context, Playlist p) {
         children: [
           _MenuRow(
             icon: Icons.edit_rounded,
-            label: 'تغییر نام',
+            label: tr('تغییر نام', 'Rename'),
             onTap: () async {
               Navigator.of(sheetContext).pop();
               final name = await askName(
                 context,
-                title: 'تغییر نام لیست پخش',
-                hint: 'اسم جدید',
+                title: tr('تغییر نام لیست پخش', 'Rename playlist'),
+                hint: tr('اسم جدید', 'New name'),
                 initial: p.name,
-                confirmLabel: 'ذخیره',
+                confirmLabel: tr('ذخیره', 'Save'),
               );
               if (name != null) PlaylistStore.instance.rename(p, name);
             },
           ),
           _MenuRow(
             icon: Icons.delete_outline_rounded,
-            label: 'حذف لیست پخش',
+            label: tr('حذف لیست پخش', 'Delete playlist'),
             danger: true,
             onTap: () async {
               Navigator.of(sheetContext).pop();
               final ok = await askConfirm(
                 context,
-                title: 'حذف لیست پخش؟',
-                message:
-                    'لیست «${p.name}» پاک می‌شه. آهنگ‌ها از گوشی حذف نمی‌شن.',
-                confirmLabel: 'حذف',
+                title: tr('حذف لیست پخش؟', 'Delete playlist?'),
+                message: tr(
+                  'لیست «${p.name}» پاک می‌شه. آهنگ‌ها از گوشی حذف نمی‌شن.',
+                  'The playlist "${p.name}" will be deleted. Songs stay on your phone.',
+                ),
+                confirmLabel: tr('حذف', 'Delete'),
               );
               if (ok) PlaylistStore.instance.delete(p);
             },
@@ -1019,24 +1033,24 @@ class _MenuRow extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color),
+              child: Icon(icon, size: 20, color: color),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Text(
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                fontSize: 15,
+                fontSize: 14,
                 color: danger ? color : cs.onSurface,
               ),
             ),
@@ -1057,8 +1071,8 @@ class _SheetShell extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      decoration: AuraTheme.card(context, radius: 30),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+      decoration: AuraTheme.card(context, radius: 26),
       child: SafeArea(
         top: false,
         child: Column(
@@ -1067,7 +1081,7 @@ class _SheetShell extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 42,
+                width: 38,
                 height: 4,
                 decoration: BoxDecoration(
                   color: cs.onSurface.withValues(alpha: 0.2),
@@ -1075,14 +1089,14 @@ class _SheetShell extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             child,
           ],
         ),
@@ -1149,17 +1163,17 @@ class _NameDialogState extends State<_NameDialog> {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: AuraTheme.card(context, radius: 28),
+        padding: const EdgeInsets.all(20),
+        decoration: AuraTheme.card(context, radius: 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               widget.title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             TextField(
               controller: _c,
               autofocus: true,
@@ -1172,22 +1186,22 @@ class _NameDialogState extends State<_NameDialog> {
                 filled: true,
                 fillColor: cs.primary.withValues(alpha: 0.08),
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 14,
+                  horizontal: 16,
+                  vertical: 12,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
                   child: TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('انصراف'),
+                    child: Text(tr('انصراف', 'Cancel')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1220,32 +1234,32 @@ Future<bool> askConfirm(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: AuraTheme.card(context, radius: 28),
+          padding: const EdgeInsets.all(20),
+          decoration: AuraTheme.card(context, radius: 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
                 message,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   height: 1.6,
                   color: cs.onSurface.withValues(alpha: 0.7),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('انصراف'),
+                      child: Text(tr('انصراف', 'Cancel')),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1253,6 +1267,7 @@ Future<bool> askConfirm(
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFFE5484D),
+                        foregroundColor: Colors.white,
                       ),
                       onPressed: () => Navigator.of(context).pop(true),
                       child: Text(confirmLabel),
