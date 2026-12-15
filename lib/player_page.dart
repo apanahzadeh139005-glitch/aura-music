@@ -13,6 +13,7 @@ import 'song.dart';
 import 'theme.dart';
 import 'user_data.dart';
 import 'widgets.dart';
+import 'playlist_pages.dart';
 
 String _fmtSpeed(double s) =>
     (s * 100).round() % 10 == 0 ? s.toStringAsFixed(1) : s.toStringAsFixed(2);
@@ -451,7 +452,7 @@ class _PlayerPageState extends State<PlayerPage>
           children: [
             _IconAction(
               icon: Icons.playlist_add_rounded,
-              onTap: () => _toast('لیست پخش در مرحله بعد اضافه می‌شه'),
+               onTap: () => showAddToPlaylistSheet(context, song),
             ),
             LikeButton(songId: song.id),
             _IconAction(

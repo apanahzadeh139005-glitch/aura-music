@@ -6,6 +6,7 @@ import 'library_pages.dart';
 import 'songs_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'playlist_pages.dart';
 
 class _TabInfo {
   final String title;
@@ -229,12 +230,7 @@ class _HomeShellState extends State<HomeShell> {
                         },
                         children: const [
                           SongsPage(),
-                          ComingSoonPage(
-                            icon: Icons.queue_music_rounded,
-                            title: 'لیست پخش‌های تو',
-                            subtitle:
-                                'اینجا می‌تونی لیست پخش دلخواهت رو بسازی. این بخش مرحله بعد اضافه می‌شه.',
-                          ),
+                          PlaylistsPage(),
                           MostPlayedPage(),
                           RecentsPage(),
                           LikedPage(),
