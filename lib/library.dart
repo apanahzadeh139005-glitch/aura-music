@@ -1,14 +1,29 @@
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'settings.dart';
 import 'song.dart';
 
 class Library extends ChangeNotifier {
-  Library._();
+  Library._() {
+    Settings.instance.addListener(() {
+      if (Settings.instance.minSeconds != _lastMin) {
+        _lastMin = Settings.instance.minSeconds;
+        notifyListeners();
+      }
+    });
+  }
   static final Library instance = Library._();
 
-  List<Song> songs = [];
+  List<Song> _all = [];
+  int _lastMin = Settings.instance.minSeconds;
   bool loading = true;
   bool denied = false;
+
+  /// آهنگ‌ها با فیلتر حداقل مدت
+  List<Song> get songs {
+    final min = Settings.instance.minSeconds * 1000;
+    return min <= 30000 ? _all : _all.where((s) => s.durationMs >= min).toList();
+  }
 
   Future<void> load() async {
     loading = true;
@@ -32,9 +47,9 @@ class Library extends ChangeNotifier {
     }
 
     try {
-      songs = await MediaService.querySongs();
+      _all = await MediaService.querySongs();
     } catch (_) {
-      songs = [];
+      _all = [];
     }
     loading = false;
     notifyListeners();

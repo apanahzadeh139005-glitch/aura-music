@@ -68,8 +68,8 @@ class _SongArtState extends State<SongArt> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    cs.primary.withValues(alpha: 0.35),
-                    AuraTheme.accent2.withValues(alpha: 0.15),
+                    AuraTheme.accent.withValues(alpha: 0.45),
+                    AuraTheme.accent2.withValues(alpha: 0.25),
                   ],
                 ),
               ),
@@ -105,7 +105,7 @@ class MiniPlayer extends StatelessWidget {
             : null;
 
         return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 420),
+          duration: const Duration(milliseconds: 400),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) => FadeTransition(
@@ -144,14 +144,14 @@ class _MiniCard extends StatelessWidget {
         if ((d.primaryVelocity ?? 0) < -300) openPlayer(context);
       },
       child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-        decoration: AuraTheme.card(context, radius: 28),
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        decoration: AuraTheme.card(context, radius: 22),
         clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+              padding: const EdgeInsets.fromLTRB(8, 8, 6, 6),
               child: Row(
                 children: [
                   Expanded(
@@ -160,8 +160,8 @@ class _MiniCard extends StatelessWidget {
                       child: Row(
                         key: ValueKey(song.id),
                         children: [
-                          SongArt(song: song, size: 48, radius: 16),
-                          const SizedBox(width: 12),
+                          SongArt(song: song, size: 40, radius: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,18 +172,18 @@ class _MiniCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13.5,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 1),
                                 Text(
                                   song.artist,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    color: cs.onSurface.withValues(alpha: 0.6),
+                                    fontSize: 11,
+                                    color: cs.onSurface.withValues(alpha: 0.55),
                                   ),
                                 ),
                               ],
@@ -199,6 +199,8 @@ class _MiniCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
+                          iconSize: 22,
+                          visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.skip_previous_rounded),
                           onPressed: player.seekToPrevious,
                         ),
@@ -212,20 +214,22 @@ class _MiniCard extends StatelessWidget {
                                 processing == ProcessingState.loading ||
                                     processing == ProcessingState.buffering;
                             return SizedBox(
-                              width: 48,
-                              height: 48,
+                              width: 42,
+                              height: 42,
                               child: Stack(
                                 alignment: Alignment.center,
                                 children: [
                                   if (loading)
                                     const SizedBox(
-                                      width: 48,
-                                      height: 48,
+                                      width: 40,
+                                      height: 40,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
                                       ),
                                     ),
                                   IconButton.filled(
+                                    iconSize: 22,
+                                    visualDensity: VisualDensity.compact,
                                     onPressed:
                                         playing ? player.pause : player.play,
                                     icon: AnimatedSwitcher(
@@ -250,6 +254,8 @@ class _MiniCard extends StatelessWidget {
                           },
                         ),
                         IconButton(
+                          iconSize: 22,
+                          visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.skip_next_rounded),
                           onPressed: player.seekToNext,
                         ),
@@ -273,7 +279,7 @@ class _MiniCard extends StatelessWidget {
                   textDirection: TextDirection.ltr,
                   child: LinearProgressIndicator(
                     value: value,
-                    minHeight: 3,
+                    minHeight: 2.5,
                     backgroundColor: cs.primary.withValues(alpha: 0.12),
                     color: cs.primary,
                   ),

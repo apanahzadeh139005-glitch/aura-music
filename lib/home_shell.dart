@@ -3,15 +3,19 @@ import 'package:flutter/services.dart';
 import 'effects.dart';
 import 'library.dart';
 import 'library_pages.dart';
+import 'playlist_pages.dart';
+import 'settings.dart';
+import 'settings_page.dart';
 import 'songs_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
-import 'playlist_pages.dart';
 
 class _TabInfo {
-  final String title;
+  final String fa;
+  final String en;
   final IconData icon;
-  const _TabInfo(this.title, this.icon);
+  const _TabInfo(this.fa, this.en, this.icon);
+  String get title => tr(fa, en);
 }
 
 class HomeShell extends StatefulWidget {
@@ -23,11 +27,11 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   static const List<_TabInfo> _tabs = [
-    _TabInfo('آهنگ‌ها', Icons.music_note_rounded),
-    _TabInfo('لیست پخش', Icons.queue_music_rounded),
-    _TabInfo('بیشترین پخش', Icons.emoji_events_rounded),
-    _TabInfo('اخیر', Icons.history_rounded),
-    _TabInfo('لایک‌شده‌ها', Icons.favorite_rounded),
+    _TabInfo('آهنگ‌ها', 'Songs', Icons.music_note_rounded),
+    _TabInfo('لیست پخش', 'Playlists', Icons.queue_music_rounded),
+    _TabInfo('بیشترین پخش', 'Top played', Icons.emoji_events_rounded),
+    _TabInfo('اخیر', 'Recent', Icons.history_rounded),
+    _TabInfo('لایک‌شده‌ها', 'Liked', Icons.favorite_rounded),
   ];
 
   final PageController _pages = PageController();
@@ -38,6 +42,12 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     Library.instance.load();
+    if (Settings.instance.reopenSettings) {
+      Settings.instance.reopenSettings = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) openSettings(context);
+      });
+    }
   }
 
   @override
@@ -52,7 +62,7 @@ class _HomeShellState extends State<HomeShell> {
     _jumping = true;
     await _pages.animateToPage(
       i,
-      duration: const Duration(milliseconds: 380),
+      duration: const Duration(milliseconds: 360),
       curve: Curves.easeOutCubic,
     );
     _jumping = false;
@@ -76,96 +86,72 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  Widget _header(ColorScheme cs) {
+  Widget _header(ColorScheme cs, bool dark) {
+    final titleColors = dark
+        ? const [Color(0xFFF2F4F8), Color(0xFF9AA4B5)]
+        : const [Color(0xFF3A4352), Color(0xFF8A93A3)];
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(18, 10, 10, 0),
+      child: Row(
         children: [
-          Row(
-            children: [
-              NoteBurst(
-                color: cs.primary,
-                child: ShaderMask(
-                  shaderCallback: (rect) => const LinearGradient(
-                    colors: [AuraTheme.accent, AuraTheme.accent2],
-                  ).createShader(rect),
-                  blendMode: BlendMode.srcIn,
-                  child: const Text(
-                    'Aura Music',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                      color: Colors.white,
-                    ),
+          NoteBurst(
+            color: cs.primary,
+            child: ShaderMask(
+              shaderCallback: (rect) =>
+                  LinearGradient(colors: titleColors).createShader(rect),
+              blendMode: BlendMode.srcIn,
+              child: const Text(
+                'Aura Music',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          const Spacer(),
+          ListenableBuilder(
+            listenable: Library.instance,
+            builder: (context, _) {
+              final lib = Library.instance;
+              if (lib.loading || lib.denied) return const SizedBox.shrink();
+              return Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: cs.primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${nf(lib.songs.length)} ${tr('آهنگ', 'songs')}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: cs.primary,
                   ),
                 ),
-              ),
-              const Spacer(),
-              ListenableBuilder(
-                listenable: Library.instance,
-                builder: (context, _) {
-                  final lib = Library.instance;
-                  if (lib.loading || lib.denied) return const SizedBox.shrink();
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: cs.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      '${lib.songs.length} آهنگ',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: cs.primary,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
+              );
+            },
           ),
-          const SizedBox(height: 14),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
-            transitionBuilder: (child, anim) => FadeTransition(
-              opacity: anim,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.3),
-                  end: Offset.zero,
-                ).animate(anim),
-                child: child,
-              ),
-            ),
-            child: Align(
-              key: ValueKey(_index),
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                _tabs[_index].title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
+          const SizedBox(width: 2),
+          IconButton(
+            icon: const Icon(Icons.settings_rounded, size: 22),
+            onPressed: () => openSettings(context),
           ),
         ],
       ),
     );
   }
 
-  Widget _navBar() {
+  Widget _tabBar() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      padding: const EdgeInsets.all(6),
-      height: 64,
-      decoration: AuraTheme.card(context, radius: 32),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      padding: const EdgeInsets.all(4),
+      height: 46,
+      decoration: AuraTheme.tile(context, radius: 23),
       child: LayoutBuilder(
         builder: (context, c) {
           final total = c.maxWidth;
@@ -209,19 +195,20 @@ class _HomeShellState extends State<HomeShell> {
           child: Stack(
             children: [
               Positioned(
-                top: -90,
-                right: -70,
-                child: _glow(cs.primary, 280, dark ? 0.22 : 0.18),
+                top: -100,
+                right: -80,
+                child: _glow(AuraTheme.accent, 280, dark ? 0.16 : 0.30),
               ),
               Positioned(
-                bottom: 120,
-                left: -110,
-                child: _glow(AuraTheme.accent2, 300, dark ? 0.16 : 0.14),
+                bottom: 100,
+                left: -120,
+                child: _glow(AuraTheme.accent2, 300, dark ? 0.12 : 0.16),
               ),
               SafeArea(
                 child: Column(
                   children: [
-                    _header(cs),
+                    _header(cs, dark),
+                    _tabBar(),
                     Expanded(
                       child: PageView(
                         controller: _pages,
@@ -238,7 +225,6 @@ class _HomeShellState extends State<HomeShell> {
                       ),
                     ),
                     const MiniPlayer(),
-                    _navBar(),
                   ],
                 ),
               ),
@@ -269,42 +255,42 @@ class _NavItem extends StatelessWidget {
 
     return Pressable(
       onTap: onTap,
-      scale: 0.9,
+      scale: 0.92,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 380),
+        duration: const Duration(milliseconds: 360),
         curve: Curves.easeOutCubic,
         width: width,
         height: double.infinity,
         decoration: BoxDecoration(
           color: selected
-              ? cs.primary.withValues(alpha: 0.15)
+              ? cs.primary.withValues(alpha: 0.14)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AnimatedScale(
-              scale: selected ? 1.12 : 1.0,
+              scale: selected ? 1.1 : 1.0,
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeOutBack,
               child: Icon(
                 tab.icon,
-                size: 24,
+                size: 20,
                 color: selected
                     ? cs.primary
                     : cs.onSurface.withValues(alpha: 0.55),
               ),
             ),
             if (selected) ...[
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     tab.title,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: cs.primary,
                     ),
@@ -367,37 +353,37 @@ class _ComingSoonPageState extends State<ComingSoonPage>
             AnimatedBuilder(
               animation: _c,
               builder: (context, child) => Transform.translate(
-                offset: Offset(0, -10 * Curves.easeInOut.transform(_c.value)),
+                offset: Offset(0, -8 * Curves.easeInOut.transform(_c.value)),
                 child: child,
               ),
               child: Container(
-                width: 104,
-                height: 104,
+                width: 84,
+                height: 84,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      cs.primary.withValues(alpha: 0.30),
-                      AuraTheme.accent2.withValues(alpha: 0.14),
+                      AuraTheme.accent.withValues(alpha: 0.40),
+                      AuraTheme.accent2.withValues(alpha: 0.16),
                     ],
                   ),
                 ),
-                child: Icon(widget.icon, size: 48, color: cs.primary),
+                child: Icon(widget.icon, size: 38, color: cs.primary),
               ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 18),
             Text(
               widget.title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               widget.subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 height: 1.6,
                 color: cs.onSurface.withValues(alpha: 0.6),
               ),

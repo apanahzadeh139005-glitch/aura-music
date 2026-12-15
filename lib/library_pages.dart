@@ -4,19 +4,14 @@ import 'effects.dart';
 import 'home_shell.dart';
 import 'library.dart';
 import 'player_service.dart';
+import 'settings.dart';
 import 'song.dart';
 import 'songs_page.dart';
 import 'theme.dart';
 import 'user_data.dart';
 import 'widgets.dart';
 
-String faNum(int n) {
-  const fa = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-  return n.toString().split('').map((c) {
-    final d = int.tryParse(c);
-    return d == null ? c : fa[d];
-  }).join();
-}
+String faNum(int n) => nf(n);
 
 Map<int, Song> _songsById() => {
       for (final s in Library.instance.songs) s.id: s,
@@ -77,15 +72,15 @@ class Entrance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (index > 10) return child;
+    if (index > 9) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
-      duration: Duration(milliseconds: 380 + index * 70),
+      duration: Duration(milliseconds: 320 + index * 55),
       curve: Curves.easeOutCubic,
       builder: (context, v, child) => Opacity(
         opacity: v,
         child: Transform.translate(
-          offset: Offset(0, 28 * (1 - v)),
+          offset: Offset(0, 20 * (1 - v)),
           child: child,
         ),
       ),
@@ -94,6 +89,7 @@ class Entrance extends StatelessWidget {
   }
 }
 
+/// دکمه‌های پخش همه و تصادفی (فعلاً فقط توی صفحه لیست پخش)
 class PlayActionsRow extends StatelessWidget {
   final List<Song> songs;
   const PlayActionsRow({super.key, required this.songs});
@@ -110,30 +106,27 @@ class PlayActionsRow extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: Container(
-        height: 50,
+        height: 42,
         decoration: filled
             ? BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [AuraTheme.accent, AuraTheme.accent2],
                 ),
-                borderRadius: BorderRadius.circular(25),
-                boxShadow: [
-                  BoxShadow(
-                    color: AuraTheme.accent.withValues(alpha: 0.35),
-                    blurRadius: 14,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+                borderRadius: BorderRadius.circular(21),
               )
-            : AuraTheme.card(context, radius: 25),
+            : AuraTheme.tile(context, radius: 21),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color),
-            const SizedBox(width: 8),
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(fontWeight: FontWeight.w700, color: color),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: color,
+              ),
             ),
           ],
         ),
@@ -145,7 +138,7 @@ class PlayActionsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
       child: Row(
         children: [
           Expanded(
@@ -153,18 +146,18 @@ class PlayActionsRow extends StatelessWidget {
               context,
               cs,
               icon: Icons.play_arrow_rounded,
-              label: 'پخش همه',
+              label: tr('پخش همه', 'Play all'),
               filled: true,
               onTap: () => PlayerService.instance.playQueue(songs, 0),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: _pill(
               context,
               cs,
               icon: Icons.shuffle_rounded,
-              label: 'تصادفی',
+              label: tr('تصادفی', 'Shuffle'),
               filled: false,
               onTap: () {
                 final start = math.Random().nextInt(songs.length);
@@ -178,7 +171,7 @@ class PlayActionsRow extends StatelessWidget {
   }
 }
 
-/// لیست عمومی آهنگ‌ها با دکمه‌های پخش همه و تصادفی
+/// لیست ساده آهنگ‌ها
 class SongListView extends StatelessWidget {
   final List<Song> songs;
   const SongListView({super.key, required this.songs});
@@ -186,18 +179,12 @@ class SongListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 6, bottom: 8),
-      itemCount: songs.length + 1,
-      itemBuilder: (context, i) {
-        if (i == 0) {
-          return Entrance(index: 0, child: PlayActionsRow(songs: songs));
-        }
-        final index = i - 1;
-        return Entrance(
-          index: i,
-          child: SongTile(song: songs[index], index: index, songs: songs),
-        );
-      },
+      padding: const EdgeInsets.only(top: 4, bottom: 6),
+      itemCount: songs.length,
+      itemBuilder: (context, i) => Entrance(
+        index: i,
+        child: SongTile(song: songs[i], index: i, songs: songs),
+      ),
     );
   }
 }
@@ -220,11 +207,13 @@ class LikedPage extends StatelessWidget {
             .whereType<Song>()
             .toList();
         if (songs.isEmpty) {
-          return const ComingSoonPage(
+          return ComingSoonPage(
             icon: Icons.favorite_rounded,
-            title: 'هنوز آهنگی لایک نکردی',
-            subtitle:
-                'توی صفحه پخش روی قلب بزن تا آهنگ مورد علاقه‌ات اینجا جمع بشه.',
+            title: tr('هنوز آهنگی لایک نکردی', 'No liked songs yet'),
+            subtitle: tr(
+              'توی صفحه پخش روی قلب بزن تا آهنگ مورد علاقه‌ات اینجا جمع بشه.',
+              'Tap the heart in the player to collect your favorites here.',
+            ),
           );
         }
         return SongListView(songs: songs);
@@ -249,10 +238,13 @@ class RecentsPage extends StatelessWidget {
             .whereType<Song>()
             .toList();
         if (songs.isEmpty) {
-          return const ComingSoonPage(
+          return ComingSoonPage(
             icon: Icons.history_rounded,
-            title: 'هنوز چیزی پخش نشده',
-            subtitle: 'آهنگ‌هایی که گوش می‌دی به ترتیب زمان اینجا میان.',
+            title: tr('هنوز چیزی پخش نشده', 'Nothing played yet'),
+            subtitle: tr(
+              'آهنگ‌هایی که گوش می‌دی به ترتیب زمان اینجا میان.',
+              'Songs you listen to will show up here, newest first.',
+            ),
           );
         }
         return SongListView(songs: songs);
@@ -283,11 +275,13 @@ class MostPlayedPage extends StatelessWidget {
           });
 
         if (entries.isEmpty) {
-          return const ComingSoonPage(
+          return ComingSoonPage(
             icon: Icons.emoji_events_rounded,
-            title: 'هنوز رتبه‌ای نداریم',
-            subtitle:
-                'هر آهنگی رو ۳۰ ثانیه گوش بدی یک پخش می‌گیره و اینجا رتبه‌بندی می‌شه.',
+            title: tr('هنوز رتبه‌ای نداریم', 'No ranking yet'),
+            subtitle: tr(
+              'هر آهنگی رو ۳۰ ثانیه گوش بدی یک پخش می‌گیره و اینجا رتبه‌بندی می‌شه.',
+              'Listen to a song for 30 seconds and it counts as a play and gets ranked here.',
+            ),
           );
         }
 
@@ -296,7 +290,7 @@ class MostPlayedPage extends StatelessWidget {
         final hasPodium = songs.length >= 3;
 
         return ListView.builder(
-          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          padding: const EdgeInsets.only(top: 2, bottom: 6),
           itemCount: songs.length + (hasPodium ? 1 : 0),
           itemBuilder: (context, i) {
             if (hasPodium && i == 0) {
@@ -320,11 +314,11 @@ class MostPlayedPage extends StatelessWidget {
   }
 }
 
-/// مدال رتبه (با درخشش متحرک برای ۳ نفر اول و تاج برای نفر اول)
+/// مدال رتبه (درخشش متحرک برای ۳ نفر اول و تاج برای نفر اول)
 class RankBadge extends StatefulWidget {
   final int rank;
   final double size;
-  const RankBadge({super.key, required this.rank, this.size = 40});
+  const RankBadge({super.key, required this.rank, this.size = 32});
 
   @override
   State<RankBadge> createState() => _RankBadgeState();
@@ -362,11 +356,11 @@ class _RankBadgeState extends State<RankBadge>
         height: size,
         child: Center(
           child: Text(
-            faNum(widget.rank),
+            nf(widget.rank),
             style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: cs.onSurface.withValues(alpha: 0.5),
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: cs.onSurface.withValues(alpha: 0.45),
             ),
           ),
         ),
@@ -391,15 +385,15 @@ class _RankBadgeState extends State<RankBadge>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: metal.glow.withValues(alpha: 0.5),
-                  blurRadius: 12,
+                  color: metal.glow.withValues(alpha: 0.45),
+                  blurRadius: 10,
                 ),
               ],
             ),
             child: Text(
-              faNum(widget.rank),
+              nf(widget.rank),
               style: TextStyle(
-                fontSize: size * 0.42,
+                fontSize: size * 0.44,
                 fontWeight: FontWeight.w900,
                 color: metal.text,
               ),
@@ -436,11 +430,11 @@ class _RankBadgeState extends State<RankBadge>
           ),
           if (widget.rank == 1)
             Positioned(
-              top: -size * 0.46,
+              top: -size * 0.50,
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (context, child) => Transform.translate(
-                  offset: Offset(0, -2.5 * math.sin(_c.value * 2 * math.pi)),
+                  offset: Offset(0, -2 * math.sin(_c.value * 2 * math.pi)),
                   child: child,
                 ),
                 child: Transform.rotate(
@@ -490,27 +484,28 @@ class RankedTile extends StatelessWidget {
         final isCurrent = currentId == song.id;
 
         final BoxDecoration decoration = metal == null
-            ? AuraTheme.card(context, highlighted: isCurrent)
+            ? AuraTheme.tile(context, highlighted: isCurrent)
             : BoxDecoration(
                 color: Color.alphaBlend(
-                  metal.glow.withValues(alpha: dark ? 0.14 : 0.16),
-                  cs.surface,
+                  metal.glow.withValues(alpha: dark ? 0.12 : 0.14),
+                  dark ? const Color(0xFF1A1D22) : Colors.white,
                 ),
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: metal.glow.withValues(alpha: isCurrent ? 0.9 : 0.55),
-                  width: 1.4,
+                  color: metal.glow.withValues(alpha: isCurrent ? 0.9 : 0.5),
+                  width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: metal.glow.withValues(alpha: 0.22),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
+                    color: metal.glow.withValues(alpha: 0.18),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               );
 
         return Pressable(
+          scale: 0.98,
           onTap: () {
             if (isCurrent) {
               if (player.playing) {
@@ -523,85 +518,83 @@ class RankedTile extends StatelessWidget {
             }
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+            duration: const Duration(milliseconds: 280),
             curve: Curves.easeOutCubic,
             margin: EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: metal == null ? 5 : 8,
+              horizontal: 12,
+              vertical: metal == null ? 2 : 4,
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: decoration,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Row(
-                children: [
-                  RankBadge(rank: rank, size: 40),
-                  const SizedBox(width: 10),
-                  Stack(
-                    children: [
-                      SongArt(song: song, size: 54, radius: 18),
-                      if (isCurrent)
-                        Positioned.fill(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: Container(
-                              color: Colors.black.withValues(alpha: 0.42),
-                              child: Center(
-                                child: StreamBuilder<bool>(
-                                  stream: player.playingStream,
-                                  builder: (context, s) => EqBars(
-                                    playing: s.data ?? false,
-                                    color: Colors.white,
-                                    size: 22,
-                                  ),
+            child: Row(
+              children: [
+                RankBadge(rank: rank, size: 32),
+                const SizedBox(width: 8),
+                Stack(
+                  children: [
+                    SongArt(song: song, size: 44, radius: 12),
+                    if (isCurrent)
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            child: Center(
+                              child: StreamBuilder<bool>(
+                                stream: player.playingStream,
+                                builder: (context, s) => EqBars(
+                                  playing: s.data ?? false,
+                                  color: Colors.white,
+                                  size: 18,
                                 ),
                               ),
                             ),
                           ),
                         ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        song.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                          color: isCurrent ? cs.primary : cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        song.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: cs.onSurface.withValues(alpha: 0.55),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          song.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: isCurrent ? cs.primary : cs.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          song.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: cs.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ],
-                    ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${nf(plays)} ${tr('پخش', 'plays')}',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: metal != null
+                        ? metal.glow
+                        : cs.onSurface.withValues(alpha: 0.45),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${faNum(plays)} پخش',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: metal != null
-                          ? metal.glow
-                          : cs.onSurface.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ),
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
           ),
         );
@@ -623,7 +616,7 @@ class _Podium extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 26, 14, 10),
+        padding: const EdgeInsets.fromLTRB(14, 22, 14, 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -632,27 +625,27 @@ class _Podium extends StatelessWidget {
                 song: songs[1],
                 plays: plays[1],
                 rank: 2,
-                pedestal: 56,
+                pedestal: 44,
                 onTap: () => play(1),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: _PodiumSlot(
                 song: songs[0],
                 plays: plays[0],
                 rank: 1,
-                pedestal: 84,
+                pedestal: 66,
                 onTap: () => play(0),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: _PodiumSlot(
                 song: songs[2],
                 plays: plays[2],
                 rank: 3,
-                pedestal: 40,
+                pedestal: 32,
                 onTap: () => play(2),
               ),
             ),
@@ -682,7 +675,7 @@ class _PodiumSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final metal = Metal.forRank(rank)!;
-    final avatar = rank == 1 ? 84.0 : 66.0;
+    final avatar = rank == 1 ? 70.0 : 54.0;
 
     return Pressable(
       onTap: onTap,
@@ -696,10 +689,10 @@ class _PodiumSlot extends StatelessWidget {
               curve: Curves.elasticOut,
               builder: (context, v, child) =>
                   Transform.scale(scale: v, child: child),
-              child: const Text('👑', style: TextStyle(fontSize: 26)),
+              child: const Text('👑', style: TextStyle(fontSize: 22)),
             ),
           Container(
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.all(2.5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
@@ -710,13 +703,13 @@ class _PodiumSlot extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: metal.glow.withValues(alpha: 0.5),
-                  blurRadius: rank == 1 ? 24 : 14,
+                  blurRadius: rank == 1 ? 20 : 12,
                 ),
               ],
             ),
             child: SongArt(song: song, size: avatar, radius: avatar),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
@@ -724,17 +717,17 @@ class _PodiumSlot extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
             ),
           ),
           Text(
-            '${faNum(plays)} پخش',
+            '${nf(plays)} ${tr('پخش', 'plays')}',
             style: TextStyle(
               fontSize: 10,
-              color: cs.onSurface.withValues(alpha: 0.6),
+              color: cs.onSurface.withValues(alpha: 0.55),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: 1),
             duration: Duration(milliseconds: 700 + (rank == 1 ? 250 : 0)),
@@ -750,12 +743,12 @@ class _PodiumSlot extends StatelessWidget {
                   colors: [metal.colors[1], metal.colors[2]],
                 ),
                 borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(16)),
+                    const BorderRadius.vertical(top: Radius.circular(12)),
               ),
               child: Text(
-                faNum(rank),
+                nf(rank),
                 style: TextStyle(
-                  fontSize: 26,
+                  fontSize: 20,
                   fontWeight: FontWeight.w900,
                   color: metal.text.withValues(alpha: 0.85),
                 ),
