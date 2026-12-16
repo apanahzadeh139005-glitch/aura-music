@@ -27,9 +27,11 @@ jobs:
           mkdir -p android/app/src/main/kotlin/com/aura/aura_music
           cp native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp native/MainActivity.kt android/app/src/main/kotlin/com/aura/aura_music/MainActivity.kt
+
       - name: Copy app icons
-        run: cp -r icons/res/* android/app/src/main/res/
-       run: flutter pub get
+        run: |
+          cp -r icons/res/* android/app/src/main/res/
+          flutter pub get
 
       - run: flutter build apk --release
 
