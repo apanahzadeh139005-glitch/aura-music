@@ -428,21 +428,6 @@ class _RankBadgeState extends State<RankBadge>
               ),
             ),
           ),
-          if (widget.rank == 1)
-            Positioned(
-              top: -size * 0.50,
-              child: AnimatedBuilder(
-                animation: _c,
-                builder: (context, child) => Transform.translate(
-                  offset: Offset(0, -2 * math.sin(_c.value * 2 * math.pi)),
-                  child: child,
-                ),
-                child: Transform.rotate(
-                  angle: -0.25,
-                  child: Text('👑', style: TextStyle(fontSize: size * 0.5)),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -682,15 +667,6 @@ class _PodiumSlot extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (rank == 1)
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.elasticOut,
-              builder: (context, v, child) =>
-                  Transform.scale(scale: v, child: child),
-              child: const Text('👑', style: TextStyle(fontSize: 22)),
-            ),
           Container(
             padding: const EdgeInsets.all(2.5),
             decoration: BoxDecoration(
