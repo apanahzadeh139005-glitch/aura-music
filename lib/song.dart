@@ -72,4 +72,48 @@ class MediaService {
     _artCache[key] = bytes;
     return bytes;
   }
+
+  /// مسیر فایل عکس آهنگ (برای نوتیفیکیشن)
+  static Future<String?> artFile(Song song, {int size = 500}) async {
+    try {
+      return await _channel.invokeMethod<String>('artFile', {
+        'id': song.id,
+        'albumId': song.albumId,
+        'size': size,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> share(Song song) async {
+    try {
+      return await _channel.invokeMethod<bool>('share', {
+            'uri': song.uri,
+            'title': song.title,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> deleteSong(Song song) async {
+    try {
+      return await _channel.invokeMethod<bool>('delete', {'uri': song.uri}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> details(Song song) async {
+    try {
+      final r = await _channel
+          .invokeMethod<Map<dynamic, dynamic>>('details', {'uri': song.uri});
+      return r?.map((k, v) => MapEntry(k.toString(), v));
+    } catch (_) {
+      return null;
+    }
+  }
 }

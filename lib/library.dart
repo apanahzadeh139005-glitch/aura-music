@@ -54,4 +54,12 @@ class Library extends ChangeNotifier {
     loading = false;
     notifyListeners();
   }
+
+  /// بروزرسانی لیست بدون نمایش چرخش (بعد از حذف آهنگ)
+  Future<void> refresh() async {
+    try {
+      _all = await MediaService.querySongs();
+    } catch (_) {}
+    notifyListeners();
+  }
 }

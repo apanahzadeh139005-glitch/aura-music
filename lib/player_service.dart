@@ -11,10 +11,19 @@ class AuraAudioHandler extends BaseAudioHandler with SeekHandler {
 
     player.currentIndexStream.listen((index) {
       final items = queue.value;
-      if (index != null && index >= 0 && index < items.length) {
-        mediaItem.add(items[index]);
-      }
+      if (index == null || index < 0 || index >= items.length) return;
+      final item = items[index];
+      mediaItem.add(item);
+      _loadArt(index, item);
     });
+  }
+
+  /// عکس آهنگ برای نوتیفیکیشن و صفحه قفل
+  Future<void> _loadArt(int index, MediaItem item) async {
+    if (index >= songs.length) return;
+    final path = await MediaService.artFile(songs[index]);
+    if (path == null || player.currentIndex != index) return;
+    mediaItem.add(item.copyWith(artUri: Uri.file(path)));
   }
 
   MediaItem _toItem(Song s) => MediaItem(
@@ -23,7 +32,6 @@ class AuraAudioHandler extends BaseAudioHandler with SeekHandler {
         artist: s.artist,
         album: s.album,
         duration: Duration(milliseconds: s.durationMs),
-        artUri: Uri.parse(s.uri),
         extras: {'songId': s.id},
       );
 
@@ -43,6 +51,14 @@ class AuraAudioHandler extends BaseAudioHandler with SeekHandler {
     );
     if (shuffle) await player.shuffle();
     player.play();
+  }
+
+  /// خالی کردن صف (مثلاً وقتی آهنگ در حال پخش از گوشی حذف می‌شه)
+  Future<void> clearQueue() async {
+    await stop();
+    songs = [];
+    queue.add(<MediaItem>[]);
+    mediaItem.add(null);
   }
 
   PlaybackState _transformEvent(PlaybackEvent event) {

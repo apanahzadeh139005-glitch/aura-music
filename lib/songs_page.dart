@@ -6,6 +6,7 @@ import 'library_pages.dart';
 import 'player_service.dart';
 import 'settings.dart';
 import 'song.dart';
+import 'song_menu.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -124,89 +125,103 @@ class SongTile extends StatelessWidget {
                 : null;
         final isCurrent = currentId == song.id;
 
-        return Pressable(
-          scale: 0.98,
-          onTap: () {
-            if (isCurrent) {
-              if (player.playing) {
-                player.pause();
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onLongPress: () => showSongMenu(context, song),
+          child: Pressable(
+            scale: 0.98,
+            onTap: () {
+              if (isCurrent) {
+                if (player.playing) {
+                  player.pause();
+                } else {
+                  player.play();
+                }
               } else {
-                player.play();
+                service.playQueue(songs, index);
               }
-            } else {
-              service.playQueue(songs, index);
-            }
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: AuraTheme.tile(context, highlighted: isCurrent),
-            child: Row(
-              children: [
-                Stack(
-                  children: [
-                    SongArt(song: song, size: 44, radius: 12),
-                    if (isCurrent)
-                      Positioned.fill(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            child: Center(
-                              child: StreamBuilder<bool>(
-                                stream: player.playingStream,
-                                builder: (context, s) => EqBars(
-                                  playing: s.data ?? false,
-                                  color: Colors.white,
-                                  size: 18,
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+              padding: const EdgeInsets.fromLTRB(8, 6, 0, 6),
+              decoration: AuraTheme.tile(context, highlighted: isCurrent),
+              child: Row(
+                children: [
+                  Stack(
+                    children: [
+                      SongArt(song: song, size: 44, radius: 12),
+                      if (isCurrent)
+                        Positioned.fill(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              child: Center(
+                                child: StreamBuilder<bool>(
+                                  stream: player.playingStream,
+                                  builder: (context, s) => EqBars(
+                                    playing: s.data ?? false,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13.5,
-                          color: isCurrent ? cs.primary : cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        song.artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: cs.onSurface.withValues(alpha: 0.55),
-                        ),
-                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  song.durationText,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: cs.onSurface.withValues(alpha: 0.45),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          song.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                            color: isCurrent ? cs.primary : cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          song.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: cs.onSurface.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    song.durationText,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: cs.onSurface.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  IconButton(
+                    iconSize: 20,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints.tightFor(width: 36, height: 36),
+                    icon: Icon(
+                      Icons.more_vert_rounded,
+                      color: cs.onSurface.withValues(alpha: 0.5),
+                    ),
+                    onPressed: () => showSongMenu(context, song),
+                  ),
+                ],
+              ),
             ),
           ),
         );

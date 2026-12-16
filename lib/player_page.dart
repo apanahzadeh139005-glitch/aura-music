@@ -15,6 +15,7 @@ import 'song.dart';
 import 'theme.dart';
 import 'user_data.dart';
 import 'widgets.dart';
+import 'song_menu.dart';
 
 String _fmtSpeed(double s) =>
     (s * 100).round() % 10 == 0 ? s.toStringAsFixed(1) : s.toStringAsFixed(2);
@@ -300,7 +301,14 @@ class _PlayerPageState extends State<PlayerPage>
                 );
               },
             ),
-            const SizedBox(width: 4),
+                        const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.more_vert_rounded, size: 22),
+              onPressed: () {
+                final s = _currentSong();
+                if (s != null) showSongMenu(context, s);
+              },
+            ),
           ],
         ),
       ),
