@@ -130,6 +130,7 @@ class PlayerService {
       config: AudioServiceConfig(
         androidNotificationChannelId: 'com.aura.aura_music.audio',
         androidNotificationChannelName: 'Aura Music',
+        androidNotificationIcon: 'drawable/ic_notification',
         androidNotificationOngoing: true,
         androidStopForegroundOnPause: true,
       ),
